@@ -55,6 +55,7 @@ create table if not exists public.outstanding_reports (
   ch10_evaluation text not null default '',
   ch11_conclusion text not null default '',
   ch12_references text not null default 'มาตรฐานการติดตั้งทางไฟฟ้าสำหรับประเทศไทย พ.ศ. 2564',
+  sections jsonb not null default '{}'::jsonb,
   updated_at timestamptz not null default now()
 );
 
@@ -79,3 +80,6 @@ create policy "reports_update_own" on public.outstanding_reports for update to a
 create policy "reports_delete_own" on public.outstanding_reports for delete to authenticated using ((select auth.uid()) = user_id);
 
 create index if not exists outstanding_reports_featured_idx on public.outstanding_reports(featured_logbook_id);
+
+-- 2026-12-10: sub-section text (existing databases)
+alter table public.outstanding_reports add column if not exists sections jsonb not null default '{}'::jsonb;

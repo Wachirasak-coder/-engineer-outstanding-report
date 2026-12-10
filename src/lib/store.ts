@@ -1,6 +1,7 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { AppData, ChapterKey, LogItem, Report, emptyData, emptyReport, Level } from "./types";
-import { CHAPTERS } from "./chapters";
+import { AppData, ChapterKey, LogItem, Report, emptyData, Level } from "./types";
+import { OUTLINE } from "./outline";
+import { chapterText, migrateSections } from "./migrate";
 
 const LS_KEY = "oer-demo-data-v1";
 
@@ -10,7 +11,7 @@ export function loadLocal(): AppData {
     const raw = localStorage.getItem(LS_KEY);
     if (!raw) return emptyData();
     const d = JSON.parse(raw) as AppData;
-    return { ...emptyData(), ...d, report: { ...emptyReport(), ...d.report } };
+    return { ...emptyData(), ...d, report: migrateSections(d.report ?? {}) };
   } catch {
     return emptyData();
   }
@@ -53,12 +54,14 @@ export async function loadRemote(sb: SupabaseClient, userId: string): Promise<Ap
     }),
   );
   if (r.data) {
-    const rep: Report = emptyReport();
-    rep.project_title = n(r.data.project_title);
-    rep.project_location = n(r.data.project_location);
-    rep.featured_sequence = n(r.data.featured_sequence);
-    CHAPTERS.forEach((c) => (rep[c.key as ChapterKey] = n(r.data[c.key])));
-    d.report = rep;
+    const raw: Partial<Report> = {
+      project_title: n(r.data.project_title),
+      project_location: n(r.data.project_location),
+      featured_sequence: n(r.data.featured_sequence),
+    };
+    OUTLINE.forEach((c) => (raw[c.key as ChapterKey] = n(r.data[c.key])));
+    if (r.data.sections && typeof r.data.sections === "object") raw.sections = r.data.sections as Record<string, string>;
+    d.report = migrateSections(raw);
   }
   return d;
 }
@@ -98,8 +101,13 @@ export async function saveRemote(sb: SupabaseClient, userId: string, d: AppData)
   knownIds = current;
 
   const featured = d.logbook.find((x) => x.is_featured);
+  const chapters: Partial<Record<ChapterKey, string>> = {};
+  OUTLINE.forEach((c) => (chapters[c.key] = chapterText(d.report, c.key)));
   const rep = await sb
     .from("outstanding_reports")
-    .upsert({ user_id: userId, featured_logbook_id: featured?.id ?? null, ...d.report, updated_at: now }, { onConflict: "user_id" });
+    .upsert(
+      { user_id: userId, featured_logbook_id: featured?.id ?? null, ...d.report, ...chapters, updated_at: now },
+      { onConflict: "user_id" },
+    );
   if (rep.error) throw rep.error;
 }

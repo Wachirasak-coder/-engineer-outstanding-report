@@ -42,6 +42,8 @@ export interface Report extends Record<ChapterKey, string> {
   project_title: string;
   project_location: string;
   featured_sequence: string;
+  /** Text per sub-section id ("4.1", "12.3") and appendix id ("ก"). */
+  sections: Record<string, string>;
 }
 
 export interface AppData {
@@ -69,7 +71,8 @@ export const emptyReport = (): Report => ({
   ch1_preface: "", ch2_acknowledgement: "", ch3_toc: "", ch4_introduction: "", ch5_scope: "",
   ch6_objectives: "", ch7_investigation: "", ch8_principles: "", ch9_results: "", ch10_evaluation: "",
   ch11_conclusion: "",
-  ch12_references: `1. สภาวิศวกร. ${TEI_2564}. วิศวกรรมสถานแห่งประเทศไทย ในพระบรมราชูปถัมภ์ (วสท.)`,
+  ch12_references: "",
+  sections: { "12.1": `1. สภาวิศวกร. ${TEI_2564}. วิศวกรรมสถานแห่งประเทศไทย ในพระบรมราชูปถัมภ์ (วสท.)` },
 });
 
 export const emptyData = (): AppData => ({
