@@ -17,9 +17,16 @@ export function loadLocal(): AppData {
   }
 }
 
+/** Report with the legacy chN fields rewritten from sections, so cleared text never comes back. */
+export function withChapterText(r: Report): Report {
+  const out = { ...r };
+  OUTLINE.forEach((c) => (out[c.key] = chapterText(r, c.key)));
+  return out;
+}
+
 export function saveLocal(d: AppData) {
   try {
-    localStorage.setItem(LS_KEY, JSON.stringify(d));
+    localStorage.setItem(LS_KEY, JSON.stringify({ ...d, report: withChapterText(d.report) }));
   } catch {}
 }
 
@@ -101,12 +108,10 @@ export async function saveRemote(sb: SupabaseClient, userId: string, d: AppData)
   knownIds = current;
 
   const featured = d.logbook.find((x) => x.is_featured);
-  const chapters: Partial<Record<ChapterKey, string>> = {};
-  OUTLINE.forEach((c) => (chapters[c.key] = chapterText(d.report, c.key)));
   const rep = await sb
     .from("outstanding_reports")
     .upsert(
-      { user_id: userId, featured_logbook_id: featured?.id ?? null, ...d.report, ...chapters, updated_at: now },
+      { user_id: userId, featured_logbook_id: featured?.id ?? null, ...withChapterText(d.report), updated_at: now },
       { onConflict: "user_id" },
     );
   if (rep.error) throw rep.error;

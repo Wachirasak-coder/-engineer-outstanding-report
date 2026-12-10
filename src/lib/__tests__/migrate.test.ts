@@ -36,3 +36,14 @@ describe("migrateSections", () => {
     expect(t).toContain("\nค");
   });
 });
+
+import { withChapterText } from "@/lib/store";
+describe("cleared text stays cleared", () => {
+  it("legacy text does not come back after the user empties the chapter", () => {
+    const r = migrateSections({ ch4_introduction: "เดิม", ch12_references: "อ้างอิงเดิม" });
+    const cleared = { ...r, sections: { ...r.sections, "4.1": "", "12.1": "" } };
+    const reloaded = migrateSections(JSON.parse(JSON.stringify(withChapterText(cleared))));
+    expect(reloaded.sections["4.1"]).toBe("");
+    expect(reloaded.sections["12.1"]).toBe("");
+  });
+});

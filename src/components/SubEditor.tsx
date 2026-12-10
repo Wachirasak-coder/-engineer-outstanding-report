@@ -1,5 +1,5 @@
 "use client";
-import { ReactNode, useLayoutEffect, useRef } from "react";
+import { ReactNode, useEffect, useLayoutEffect, useRef } from "react";
 import type { Sub } from "@/lib/outline";
 import { estimatePages, fmtPages } from "@/lib/pages";
 import { TEI_2564 } from "@/lib/types";
@@ -13,12 +13,17 @@ export default function SubEditor({
 }: { sub: Sub; value: string; onChange: (v: string) => void; children?: ReactNode; minRows?: number }) {
   const ta = useRef<HTMLTextAreaElement>(null);
 
-  useLayoutEffect(() => {
+  const grow = () => {
     const el = ta.current;
     if (!el) return;
     el.style.height = "auto";
     el.style.height = `${el.scrollHeight + 2}px`;
-  }, [value]);
+  };
+  useLayoutEffect(grow, [value]);
+  useEffect(() => {
+    window.addEventListener("resize", grow);
+    return () => window.removeEventListener("resize", grow);
+  }, []);
 
   const insert = (text: string, ownLine = true) => {
     const el = ta.current;
