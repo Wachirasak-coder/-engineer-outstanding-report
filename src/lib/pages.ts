@@ -1,7 +1,7 @@
 import type { Report } from "./types";
 import { ALL_SUBS } from "./outline";
 /** ประมาณจำนวนหน้า A4 (TH Sarabun New 16pt, บรรทัด 1.15) */
-export const CHARS_PER_PAGE = 2300;
+export const CHARS_PER_PAGE = 1100; // calibrated: LibreOffice render, Laksaman (metric-compatible), A4, margins 3/2.54 cm
 export const FIG_PAGES = 0.35;
 export const TABLE_PAGES = 0.3;
 export const FRONT_PAGES = 3; // ปก + สารบัญ

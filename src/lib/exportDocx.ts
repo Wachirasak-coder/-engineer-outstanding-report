@@ -5,7 +5,8 @@ import {
 } from "docx";
 import { saveAs } from "file-saver";
 import { AppData, WORK_SCOPES, durationText, thaiDate, TEI_2564 } from "./types";
-import { CHAPTERS } from "./chapters";
+import { APPENDIX, OUTLINE } from "./outline";
+import { FIG_RE, LEGACY_PLACEHOLDER_RE, TABLE_RE } from "./pages";
 
 /** ฟอนต์ไทย: ต้องกำหนด cs (Complex Script) ทุกครั้ง ไม่เช่นนั้น Word จะใช้ฟอนต์อื่นกับภาษาไทย */
 const FONT_NAME = "TH Sarabun New";
@@ -57,25 +58,70 @@ function para(text: string, o: { size?: number; bold?: boolean; align?: (typeof 
   });
 }
 
-const PLACEHOLDER_RE = /^\s*\[พื้นที่แทรก.*\]\s*$/;
+type Block = Paragraph | Table;
+/** Running figure/table numbers across the whole report */
+type Counter = { fig: number; tab: number };
 
-function placeholderBox(text: string) {
-  const b = { style: BorderStyle.DASHED, size: 8, color: "68B0B9", space: 6 };
+const AQUA = "85C4CC";
+const CONTENT_W = 11906 - 1700 - 1440;
+
+function caption(text: string) {
   return new Paragraph({
     alignment: AlignmentType.CENTER,
-    spacing: { ...LINE, before: 200, after: 200 },
-    border: { top: b, bottom: b, left: b, right: b },
-    shading: { type: ShadingType.CLEAR, color: "auto", fill: "F0F8F9" },
-    children: [run(""), run(text.trim(), { size: 14, color: "2F6F78" }), new TextRun({ break: 4 })],
+    spacing: { ...LINE, before: 60, after: 160 },
+    children: [run(text, { size: 16, bold: true })],
   });
 }
 
-function bodyParagraphs(text: string): Paragraph[] {
+function figureBlock(n: number, cap: string): Block[] {
+  const b = { style: BorderStyle.DASHED, size: 8, color: "68B0B9", space: 6 };
+  const box = new Paragraph({
+    alignment: AlignmentType.CENTER,
+    keepNext: true,
+    spacing: { ...LINE, before: 200, after: 0 },
+    border: { top: b, bottom: b, left: b, right: b },
+    shading: { type: ShadingType.CLEAR, color: "auto", fill: "F0F8F9" },
+    children: [new TextRun({ break: 3 }), run(`[ วางรูปที่ ${n} ที่นี่ ]`, { size: 14, color: "2F6F78" }), new TextRun({ break: 3 })],
+  });
+  return [box, caption(`รูปที่ ${n} ${cap}`)];
+}
+
+function tableBlock(n: number, cap: string): Block[] {
+  const border = { style: BorderStyle.SINGLE, size: 4, color: "000000" };
+  const borders = { top: border, bottom: border, left: border, right: border };
+  const w = Math.floor(CONTENT_W / 4);
+  const cell = (head: boolean) =>
+    new TableCell({
+      borders,
+      width: { size: w, type: WidthType.DXA },
+      shading: head ? { type: ShadingType.CLEAR, color: "auto", fill: AQUA } : undefined,
+      children: [new Paragraph({ spacing: LINE, children: [run("", { size: 15, bold: head })] })],
+    });
+  const cap1 = new Paragraph({
+    alignment: AlignmentType.LEFT,
+    keepNext: true,
+    spacing: { ...LINE, before: 200, after: 60 },
+    children: [run(`ตารางที่ ${n} ${cap}`, { size: 16, bold: true })],
+  });
+  const table = new Table({
+    width: { size: w * 4, type: WidthType.DXA },
+    columnWidths: [w, w, w, w],
+    layout: TableLayoutType.FIXED,
+    rows: [0, 1, 2, 3].map((i) => new TableRow({ tableHeader: i === 0, children: [0, 1, 2, 3].map(() => cell(i === 0)) })),
+  });
+  return [cap1, table, para("", { after: 120 })];
+}
+
+function bodyParagraphs(text: string, c: Counter): Block[] {
   const lines = (text || "").split(/\r?\n/);
-  const out: Paragraph[] = [];
+  const out: Block[] = [];
   for (const l of lines) {
     if (!l.trim()) continue;
-    if (PLACEHOLDER_RE.test(l)) out.push(placeholderBox(l));
+    const fig = l.match(FIG_RE);
+    const tab = l.match(TABLE_RE);
+    if (fig) out.push(...figureBlock(++c.fig, fig[1].trim() || "ระบุคำบรรยาย"));
+    else if (tab) out.push(...tableBlock(++c.tab, tab[1].trim() || "ระบุคำบรรยาย"));
+    else if (LEGACY_PLACEHOLDER_RE.test(l)) out.push(...figureBlock(++c.fig, "ระบุคำบรรยาย"));
     else out.push(para(l, { indent: !/^\s*(\d+[\.\)]|[-•])/.test(l) }));
   }
   if (!out.length) out.push(para("(ยังไม่ได้กรอกข้อมูล)", { size: 16 }));
@@ -88,6 +134,10 @@ const defaultStyles = {
     heading1: {
       run: { font: F, size: pt(18), sizeComplexScript: pt(18), bold: true, boldComplexScript: true, color: "0F172A" },
       paragraph: { spacing: { ...LINE, before: 120, after: 200 } },
+    },
+    heading2: {
+      run: { font: F, size: pt(16), sizeComplexScript: pt(16), bold: true, boldComplexScript: true, color: "0F172A" },
+      paragraph: { spacing: { ...LINE, before: 240, after: 120 }, keepNext: true },
     },
   },
 };
@@ -218,7 +268,7 @@ export async function exportLogbook(d: AppData) {
 }
 
 /* ======================= รายงานผลงานวิศวกรรมดีเด่น ======================= */
-export async function exportReport(d: AppData) {
+export function buildReportDoc(d: AppData): Document {
   const { profile, report } = d;
   const cover: Paragraph[] = [
     para("รายงานผลงานวิศวกรรมดีเด่น", { align: AlignmentType.CENTER, size: 28, bold: true, before: 1800, after: 600 }),
@@ -234,26 +284,43 @@ export async function exportReport(d: AppData) {
     para(`เลขทะเบียนสมาชิกสภาวิศวกร ${profile.license_number || "...................."}`, { align: AlignmentType.CENTER, size: 18 }),
   ];
 
-  const body: (Paragraph | TableOfContents)[] = [];
-  for (const ch of CHAPTERS) {
-    const text = report[ch.key];
-    if (ch.optional && !text.trim()) continue;
-    body.push(
-      new Paragraph({
-        heading: HeadingLevel.HEADING_1,
-        pageBreakBefore: true,
-        spacing: { ...LINE, after: 200 },
-        children: [run(`${ch.no}. ${ch.title}`, { size: 18, bold: true })],
-      }),
-    );
+  const sec = (id: string) => report.sections?.[id] ?? "";
+  const h1 = (text: string) =>
+    new Paragraph({
+      heading: HeadingLevel.HEADING_1,
+      pageBreakBefore: true,
+      spacing: { ...LINE, after: 200 },
+      children: [run(text, { size: 18, bold: true })],
+    });
+  const h2 = (text: string) =>
+    new Paragraph({ heading: HeadingLevel.HEADING_2, children: [run(text, { size: 16, bold: true })] });
+
+  const counter: Counter = { fig: 0, tab: 0 };
+  const body: (Block | TableOfContents)[] = [];
+  for (const ch of OUTLINE) {
+    const own = report[ch.key] ?? "";
+    if (ch.optional && !own.trim()) continue;
+    body.push(h1(`${ch.no}. ${ch.title}`));
     if (ch.auto) {
-      body.push(new TableOfContents("สารบัญ", { hyperlink: true, headingStyleRange: "1-1" }));
+      body.push(new TableOfContents("สารบัญ", { hyperlink: true, headingStyleRange: "1-2" }));
       body.push(para("หมายเหตุ: หากเลขหน้าไม่แสดง ให้คลิกขวาที่สารบัญแล้วเลือก Update Field (หรือกด F9)", { size: 14 }));
       continue;
     }
-    let content = text;
-    if (ch.key === "ch12_references" && !content.includes(TEI_2564)) content = `${TEI_2564}\n${content}`;
-    body.push(...bodyParagraphs(content));
+    if (!ch.subs.length) {
+      body.push(...bodyParagraphs(own, counter));
+      continue;
+    }
+    const hasTei = ch.key === "ch12_references" && ch.subs.some((s) => sec(s.id).includes(TEI_2564));
+    for (const s of ch.subs) {
+      let content = sec(s.id);
+      if (ch.key === "ch12_references" && s.id === "12.1" && !hasTei) content = `${TEI_2564}\n${content}`;
+      body.push(h2(`${s.id} ${s.title}`), ...bodyParagraphs(content, counter));
+    }
+  }
+  const apps = APPENDIX.filter((a) => sec(a.id).trim());
+  if (apps.length) {
+    body.push(h1("ภาคผนวก"));
+    for (const a of apps) body.push(h2(`ภาคผนวก ${a.id} ${a.title}`), ...bodyParagraphs(sec(a.id), counter));
   }
 
   const doc = new Document({
@@ -273,7 +340,11 @@ export async function exportReport(d: AppData) {
       },
     ],
   });
-  const blob = await Packer.toBlob(doc);
-  saveAs(blob, `รายงานผลงานวิศวกรรมดีเด่น_${safeName(profile.full_name)}.docx`);
+  return doc;
+}
+
+export async function exportReport(d: AppData) {
+  const blob = await Packer.toBlob(buildReportDoc(d));
+  saveAs(blob, `รายงานผลงานวิศวกรรมดีเด่น_${safeName(d.profile.full_name)}.docx`);
 }
 
