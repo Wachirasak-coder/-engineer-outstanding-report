@@ -45,7 +45,7 @@ function run(text: string, o: Partial<IRunOptions> & { size?: number } = {}) {
     size,
     sizeComplexScript: size,
     boldComplexScript: o.bold,
-    language: { value: "th-TH" },
+    language: { value: "en-US", bidirectional: "th-TH" },
   } as IRunOptions);
 }
 
