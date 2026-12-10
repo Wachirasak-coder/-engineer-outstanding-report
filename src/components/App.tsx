@@ -165,11 +165,14 @@ export default function App() {
           </div>
         )}
         {mode === "demo" && (
-          <div className="guide mb-4 flex flex-wrap items-center justify-between gap-2 px-4 py-2 text-sm text-ink-soft">
-            <span>เริ่มกรอกได้ทันที ข้อมูลบันทึกไว้ในเบราว์เซอร์นี้ · เข้าสู่ระบบด้วย Google เพื่อบันทึกลงฐานข้อมูลและเปิดใช้ได้ทุกเครื่อง</span>
-            {sb && (
-              <button className="text-sm font-medium text-aqua-deep underline underline-offset-2" onClick={signIn}>เข้าสู่ระบบด้วย Google</button>
-            )}
+          <div className="guide mb-4 px-4 py-3 text-sm text-ink-soft">
+            <div className="font-medium text-ink">ทำไมต้องเข้าสู่ระบบด้วย Google</div>
+            <ul className="mt-1 list-disc space-y-0.5 pl-5">
+              <li>บันทึกข้อมูลถาวรบนฐานข้อมูลออนไลน์ ข้อมูลไม่หายเมื่อล้างเบราว์เซอร์หรือเปลี่ยนเครื่อง</li>
+              <li>เปิดทำงานต่อได้จากทุกอุปกรณ์ ทั้งคอมพิวเตอร์ แท็บเล็ต และมือถือ</li>
+              <li>ข้อมูลเป็นส่วนตัว ผู้ใช้แต่ละคนเห็นเฉพาะข้อมูลของตนเอง</li>
+            </ul>
+            <div className="mt-1.5 text-xs">ยังไม่เข้าสู่ระบบก็กรอกได้ทันที แต่ข้อมูลจะเก็บไว้ในเบราว์เซอร์นี้เท่านั้น และจะย้ายขึ้นระบบให้อัตโนมัติเมื่อเข้าสู่ระบบครั้งแรก</div>
           </div>
         )}
         {current === "profile" && <ProfileTab data={data} set={set} />}
@@ -177,9 +180,6 @@ export default function App() {
         {current === "report" && <ReportTab data={data} set={set} />}
         {current === "export" && <ExportTab data={data} />}
       </main>
-      <footer className="mx-auto max-w-6xl px-4 pb-8 pt-2 text-center text-xs text-ink-soft">
-        อ้างอิงหัวข้อรายงานตามที่สภาวิศวกรเสนอแนะ · มาตรฐานการติดตั้งทางไฟฟ้าสำหรับประเทศไทย พ.ศ. 2564
-      </footer>
     </div>
   );
 }
