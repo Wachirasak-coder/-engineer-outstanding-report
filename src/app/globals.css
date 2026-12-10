@@ -1,0 +1,18 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+html, body { background: #F8FAFC; color: #0F172A; }
+body { line-height: 1.6; }
+
+@layer components {
+  .card { @apply bg-white border border-line rounded-xl; }
+  .btn { @apply inline-flex items-center justify-center gap-1.5 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:opacity-50 disabled:cursor-not-allowed; }
+  .btn-primary { @apply btn bg-aqua text-ink hover:bg-aqua-hover; }
+  .btn-ghost { @apply btn border border-line bg-white text-ink-soft hover:bg-aqua-tint hover:text-ink; }
+  .btn-danger { @apply btn border border-line bg-white text-red-600 hover:bg-red-50; }
+  .label { @apply block text-sm font-medium text-ink mb-1; }
+  .input { @apply w-full rounded-lg border border-line bg-white px-3 py-2 text-[15px] text-ink placeholder:text-slate-400 focus:outline-none focus:ring-2 focus:ring-aqua focus:border-aqua; }
+  .hint { @apply text-xs text-ink-soft mt-1; }
+  .guide { @apply bg-aqua-tint border-l-4 border-aqua rounded-r-lg; }
+}
