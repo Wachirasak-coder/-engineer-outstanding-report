@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/client";
 import { AppData, MIN_WORKS, emptyData, isExempt } from "@/lib/types";
+import { fmtPages, reportPages, TARGET_PAGES } from "@/lib/pages";
 import { loadLocal, loadRemote, saveLocal, saveRemote, setKnownIds } from "@/lib/store";
 import ProfileTab from "./ProfileTab";
 import LogbookTab from "./LogbookTab";
@@ -105,6 +106,7 @@ export default function App() {
 
   const set = (fn: (d: AppData) => AppData) => setData(fn);
   const exempt = isExempt(data.profile.target_level);
+  const pages = reportPages(data.report);
 
   if (mode === "loading") return <div className="flex min-h-screen items-center justify-center text-ink-soft">กำลังโหลด...</div>;
 
@@ -125,6 +127,12 @@ export default function App() {
             <div className="truncate text-[15px] font-semibold leading-tight">รายงานผลงานวิศวกรรมดีเด่น</div>
             <div className="truncate text-xs text-ink-soft">สาขาวิศวกรรมไฟฟ้า · {data.profile.target_level}</div>
           </div>
+          {!exempt && (
+            <button onClick={() => setTab("report")} title="ความยาวรายงานผลงานดีเด่นโดยประมาณ"
+              className={`rounded-full px-2.5 py-1 text-xs font-medium ${pages >= TARGET_PAGES ? "bg-aqua text-ink" : "bg-amber-50 text-amber-700"}`}>
+              ≈ {fmtPages(pages)} / {TARGET_PAGES} หน้า
+            </button>
+          )}
           <span className="hidden text-xs text-ink-soft sm:inline">
             {save === "saving" ? "กำลังบันทึก..." : save === "saved" ? (mode === "demo" ? "บันทึกในเครื่องแล้ว" : "บันทึกแล้ว ✓") : save === "error" ? "บันทึกไม่สำเร็จ" : ""}
           </span>

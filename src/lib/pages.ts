@@ -1,3 +1,5 @@
+import type { Report } from "./types";
+import { ALL_SUBS } from "./outline";
 /** ประมาณจำนวนหน้า A4 (TH Sarabun New 16pt, บรรทัด 1.15) */
 export const CHARS_PER_PAGE = 2300;
 export const FIG_PAGES = 0.35;
@@ -30,3 +32,10 @@ export function estimatePages(text: string): number {
 }
 
 export const fmtPages = (n: number) => (n < 10 ? n.toFixed(1) : Math.round(n).toString());
+
+/** หน้ารวมของรายงาน: ส่วนหน้า + บทที่ 1–2 + ทุกหัวข้อย่อยของบท 4–12 (ไม่นับภาคผนวก) */
+export function reportPages(r: Report): number {
+  let p = FRONT_PAGES + estimatePages(r.ch1_preface ?? "") + estimatePages(r.ch2_acknowledgement ?? "");
+  for (const s of ALL_SUBS) p += estimatePages(r.sections?.[s.id] ?? "");
+  return p;
+}
